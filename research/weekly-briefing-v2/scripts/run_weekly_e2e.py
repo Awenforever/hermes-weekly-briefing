@@ -1616,7 +1616,13 @@ def make_email_brief(
         or DEFAULT_SENDER_SIGNATURE
     ).strip()
 
-    lines = [f"{salutation}：", "", f"这是我为你整理的 {week} 学术研究周报。"]
+    lines = [
+        f"# {week} 学术研究周报",
+        "",
+        f"{salutation}：",
+        "",
+        f"这是我为你整理的 {week} 学术研究周报。",
+    ]
     rationale = sentence_excerpt(
         narrative.get("editorial_rationale") or narrative.get("overview") or "",
         760,
