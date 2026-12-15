@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.3.3 - 2026-12-15
+
+- Add a top-level Markdown heading to weekly email letters so Agently's Markdown body validation accepts the message; the PDF attachment and analysis are unchanged.
+- Cover the heading in the weekly email brief tests.
+
 ## 5.3.1 - 2026-10-09
 
 - Replace in-place PDF dependency upgrades with a clean staged install and atomic runtime swap, preventing stale `dist-info` records from surviving across WeasyPrint or ReportLab upgrades.

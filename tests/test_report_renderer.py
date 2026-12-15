@@ -91,7 +91,7 @@ class ReportRendererTests(unittest.TestCase):
             },
             {"recipient_salutation": "王老师", "sender_signature": "Hermes 研究助理"},
         )
-        self.assertTrue(body.startswith("王老师："))
+        self.assertTrue(body.startswith("# 2026-W41 学术研究周报\n\n王老师："))
         self.assertIn("如果时间有限", body)
         self.assertIn("report.pdf", body)
         self.assertTrue(body.rstrip().endswith("Hermes 研究助理"))
@@ -102,7 +102,7 @@ class ReportRendererTests(unittest.TestCase):
 
     def test_email_brief_uses_portable_defaults_for_missing_identity(self):
         body = runner.make_email_brief("2026-W41", self.sample_papers(), {}, {})
-        self.assertTrue(body.startswith("你好："))
+        self.assertTrue(body.startswith("# 2026-W41 学术研究周报\n\n你好："))
         self.assertTrue(body.rstrip().endswith("Hermes"))
 
     def test_email_brief_prefers_snapshot_model_authored_identity(self):
@@ -115,7 +115,7 @@ class ReportRendererTests(unittest.TestCase):
             }},
             {"recipient_salutation": "Kelvin J.", "sender_signature": "庄奕"},
         )
-        self.assertTrue(body.startswith("在秋风里追问题的 Kelvin J.："))
+        self.assertTrue(body.startswith("# 2026-W41 学术研究周报\n\n在秋风里追问题的 Kelvin J.："))
         self.assertTrue(body.rstrip().endswith("替你在论文海里打捞火花的\n庄奕"))
 
     def test_legacy_explicit_identity_is_resolved_before_defaults(self):
