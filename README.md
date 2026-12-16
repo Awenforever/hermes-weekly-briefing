@@ -240,7 +240,7 @@ plugin-data/hermes-weekly-briefing/
 
 ## 运行要求
 
-- Hermes `>=0.21.3,<0.22`
+- Hermes `>=0.21.3,<1.1`
 - Python 3.11+
 - Hermes 中已配置且可用的模型；默认继承主模型与回退链
 - WeasyPrint 或 ReportLab，以及可显示中文的系统字体

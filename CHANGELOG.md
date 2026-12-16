@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.3.4 - 2026-12-16
+
+- Declare Hermes compatibility `>=0.21.3,<1.1` after testing the same plugin tree against the current production 0.21.3 image, the v0.22.5 upgrade target and upstream stable v1.0.4.
+- Verified on v1.0.4: `hermes plugins validate`, `hermes plugins doctor` (runtime discovery, manifest parsing, import and registration), the `hermes weekly-briefing` command registration and the repository unit suite (80 tests) pass. No plugin source changes were needed for v1.0.4.
+- Known non-blocking warning (pre-existing): `hermes plugins validate` flags the direct `agent.auxiliary_client.call_llm` import as a private-core import; installation is not blocked and the API signature is unchanged in v1.0.4.
+- 5.3.3 stays the previous release (Hermes 0.21.x, including the weekly email Markdown heading fix from W51).
+
 ## 5.3.3 - 2026-12-15
 
 - Add a top-level Markdown heading to weekly email letters so Agently's Markdown body validation accepts the message; the PDF attachment and analysis are unchanged.
