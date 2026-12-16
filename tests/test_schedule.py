@@ -150,6 +150,26 @@ class ScheduleTests(unittest.TestCase):
             self.assertTrue(target.name.startswith(f".{expected.name}.stage-"))
             self.assertTrue(expected.is_dir())
 
+    def test_runtime_installer_finds_hermes_runtime_tool_uv(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            uv = root / "tools" / "uv-0.13.5-linux-x64" / ("uv.exe" if plugin.os.name == "nt" else "uv")
+            uv.parent.mkdir(parents=True)
+            uv.write_text("", encoding="utf-8")
+            with mock.patch.dict(plugin.os.environ, {"HERMES_RUNTIME_DIR": str(root / "tools")}), mock.patch.object(
+                plugin, "_home", return_value=root / "home"
+            ), mock.patch.object(plugin.shutil, "which", return_value=None), mock.patch.object(
+                plugin.importlib.util, "find_spec", return_value=None
+            ), mock.patch.object(
+                plugin.subprocess, "run", return_value=argparse.Namespace(returncode=0)
+            ) as run, mock.patch.object(
+                plugin, "_renderer_status", return_value={"ready": True, "complete": True, "update_available": {}}
+            ), mock.patch.object(
+                plugin, "_runtime_render_smoke", return_value={"ok": True, "size": 1024, "diagnostic": ""}
+            ):
+                self.assertEqual(0, plugin._install_runtime(True))
+            self.assertEqual(str(uv), run.call_args.args[0][0])
+
     def test_renderer_rejects_duplicate_distribution_metadata_even_when_import_is_new(self):
         with tempfile.TemporaryDirectory() as raw:
             runtime = Path(raw) / "runtime"

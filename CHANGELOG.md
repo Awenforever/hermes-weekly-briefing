@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.3.5 - 2026-12-16
+
+- Find the segmented `uv` bundled by Hermes 1.0.x under `tools/uv-<version>/` (via `HERMES_RUNTIME_DIR` or the tools directory next to the active venv) when `uv` is not on PATH. A stock v1.0.4 image has no pip in its venv and does not put uv on PATH, so 5.3.4 reported “Neither pip nor uv is available” from `runtime-install --yes` even though Hermes shipped uv.
+- Verified on the stock v1.0.4 container: `runtime-install --yes` builds the Python 3.14 plugin runtime, the render smoke test passes, and the W51 snapshot rebuilds (Markdown / HTML / PDF / email body) under the new runtime.
+- No change to compatibility declaration: Hermes `>=0.21.3,<1.1`.
+
 ## 5.3.4 - 2026-12-16
 
 - Declare Hermes compatibility `>=0.21.3,<1.1` after testing the same plugin tree against the current production 0.21.3 image, the v0.22.5 upgrade target and upstream stable v1.0.4.

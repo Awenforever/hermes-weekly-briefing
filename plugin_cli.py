@@ -617,13 +617,29 @@ def _portable_command(executable: str, *arguments: str) -> list[str]:
 
 
 def _find_uv() -> str | None:
-    """Locate uv in PATH or in the profile-managed Hermes tool directory."""
+    """Locate uv in PATH, the profile-managed Hermes bin directory, or Hermes' runtime tools.
+
+    Hermes 1.0.x ships uv as a segmented tool under tools/uv-<version>/ and does not put it
+    on PATH (and the venv has no pip), so a stock image otherwise looks like it has no
+    package manager at all. HERMES_RUNTIME_DIR points at that tools directory; the tools
+    directory next to the active venv is checked as a fallback.
+    """
     executable = "uv.exe" if os.name == "nt" else "uv"
     candidates = [
         shutil.which("uv"),
         str(_home() / "bin" / executable),
         str(Path.home() / ".local" / "bin" / executable),
     ]
+    roots = []
+    runtime_dir = os.environ.get("HERMES_RUNTIME_DIR")
+    if runtime_dir:
+        roots.append(Path(runtime_dir))
+    roots.append(Path(sys.prefix).parent / "tools")
+    for root in roots:
+        try:
+            candidates.extend(str(path) for path in sorted(root.glob(f"uv-*/{executable}"), reverse=True))
+        except OSError:
+            continue
     return next((str(value) for value in candidates if value and Path(value).is_file()), None)
 
 
