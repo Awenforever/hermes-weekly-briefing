@@ -568,6 +568,17 @@ def _find_agently_cli() -> str | None:
         os.environ.get("AGENTLY_CLI_PATH"),
         shutil.which("agently-cli"),
         shutil.which("agently"),
+    ]
+    try:
+        profile_local_bin = _home() / ".local" / "bin"
+    except Exception:
+        profile_local_bin = None
+    if profile_local_bin is not None:
+        candidates.extend([
+            str(profile_local_bin / "agently-cli"),
+            str(profile_local_bin / "agently"),
+        ])
+    candidates.extend([
         str(npm_directory / "agently-cli.cmd") if npm_directory else None,
         str(npm_directory / "agently.cmd") if npm_directory else None,
         str(roaming_npm / "agently-cli.cmd") if roaming_npm else None,
@@ -576,7 +587,7 @@ def _find_agently_cli() -> str | None:
         str(Path.home() / ".local" / "bin" / "agently"),
         "/usr/local/bin/agently-cli",
         "/usr/local/bin/agently",
-    ]
+    ])
     return next((str(value) for value in candidates if value and Path(value).is_file()), None)
 
 
@@ -654,6 +665,18 @@ def _agently_env(config: dict | None = None) -> dict[str, str]:
     # not override the stable workspace selected above or each invocation appears
     # to need a fresh OAuth login.
     env.pop("HERMES_SESSION_ID", None)
+    # Hermes v1.0.x runs cron scripts with a subprocess HOME contract of
+    # $HERMES_HOME/home, while Agently stores its encrypted keychain under
+    # $HOME/.local/share/agently-cli. Hermes' interactive shell and the
+    # email-watchdog keepalive use HOME=$HERMES_HOME, so the keychain lives
+    # there. Bridge HOME back when the profile owns that store; otherwise keep
+    # the ambient HOME so user-level Agently logins are not disturbed.
+    try:
+        profile_home = _home()
+    except Exception:
+        profile_home = None
+    if profile_home is not None and (profile_home / ".local" / "share" / "agently-cli").is_dir():
+        env["HOME"] = str(profile_home)
     return env
 
 

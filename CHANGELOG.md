@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.3.6 - 2026-12-21
+
+- Fix Agently credentials disappearing under Hermes v1.0.x cron scripts. Hermes runs cron children with `HOME=$HERMES_HOME/home`, but Agently stores its keychain under `$HOME/.local/share/agently-cli`; the profile-owned store lives in `$HERMES_HOME/.local/share/agently-cli` (used by the interactive shell and the email-watchdog keepalive). Both `plugin_cli._agently_env()` (doctor/mail-status/mail-login) and the weekly runner's `agently_cli_env()` (send/confirm) now point `HOME` at `$HERMES_HOME` when that store exists, and both discover `$HERMES_HOME/.local/bin/agently-cli` even when PATH omits it. Ambient HOME is left untouched when the profile has no Agently store, so user-level logins keep working.
+- No change to the compatibility declaration (`>=0.21.3,<1.1`) or delivery behaviour.
+
 ## 5.3.5 - 2026-12-16
 
 - Find the segmented `uv` bundled by Hermes 1.0.x under `tools/uv-<version>/` (via `HERMES_RUNTIME_DIR` or the tools directory next to the active venv) when `uv` is not on PATH. A stock v1.0.4 image has no pip in its venv and does not put uv on PATH, so 5.3.4 reported “Neither pip nor uv is available” from `runtime-install --yes` even though Hermes shipped uv.

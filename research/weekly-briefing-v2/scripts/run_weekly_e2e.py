@@ -2046,6 +2046,8 @@ def find_agently_cli() -> str | None:
         os.environ.get("AGENTLY_CLI_PATH"),
         shutil.which("agently-cli"),
         shutil.which("agently"),
+        str(HERMES_HOME / ".local" / "bin" / "agently-cli"),
+        str(HERMES_HOME / ".local" / "bin" / "agently"),
         str(Path.home() / ".local" / "bin" / "agently-cli"),
         str(Path.home() / ".local" / "bin" / "agently"),
         "/usr/local/bin/agently-cli",
@@ -2056,13 +2058,31 @@ def find_agently_cli() -> str | None:
             return c
     return None
 
-def run_cmd(cmd: list[str], timeout: int = 90, cwd: Path | None = None) -> dict[str, Any]:
-    started = time.time()
+def agently_cli_env() -> dict[str, str]:
+    """Environment for Agently CLI invocations made by the weekly runner.
+
+    Hermes v1.0.x runs cron scripts with a subprocess HOME contract of
+    $HERMES_HOME/home, while Agently stores its encrypted keychain under
+    $HOME/.local/share/agently-cli. Hermes' interactive shell and the
+    email-watchdog keepalive run with HOME=$HERMES_HOME, so the profile-owned
+    store is $HERMES_HOME/.local/share/agently-cli. Point HOME at the profile
+    home when that store exists; otherwise keep the ambient HOME so
+    user-level Agently logins keep working.
+    """
     env = {
         **os.environ,
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
     }
     env.pop("HERMES_SESSION_ID", None)
+    profile_home = Path(HERMES_HOME).expanduser()
+    if (profile_home / ".local" / "share" / "agently-cli").is_dir():
+        env["HOME"] = str(profile_home)
+    return env
+
+
+def run_cmd(cmd: list[str], timeout: int = 90, cwd: Path | None = None) -> dict[str, Any]:
+    started = time.time()
+    env = agently_cli_env()
     try:
         portable_cmd = cmd
         if os.name == "nt" and cmd and Path(cmd[0]).suffix.casefold() in {".cmd", ".bat"}:
