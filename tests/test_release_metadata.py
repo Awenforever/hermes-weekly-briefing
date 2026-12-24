@@ -21,7 +21,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         skill_md = (ROOT / 'research' / 'weekly-briefing-v2' / 'SKILL.md').read_text(encoding='utf-8')
         changelog = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
         version = _plugin_field(plugin_yaml, 'version')
-        self.assertEqual(version, '5.3.7')
+        self.assertEqual(version, '5.3.8')
         self.assertRegex(skill_md, r'(?m)^version:\s*' + re.escape(version) + r'\s*$')
         self.assertIn('## ' + version + ' - ', changelog)
 

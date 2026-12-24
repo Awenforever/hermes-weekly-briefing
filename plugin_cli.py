@@ -680,6 +680,44 @@ def _agently_env(config: dict | None = None) -> dict[str, str]:
     return env
 
 
+def _normalize_npm_version(value) -> str:
+    """Normalize `npm view <pkg> version --json` output to one version string."""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (list, tuple)):
+        for item in reversed(value):
+            normalized = _normalize_npm_version(item)
+            if normalized:
+                return normalized
+        return ""
+    if isinstance(value, dict):
+        for key in ("version", "latest", "versions"):
+            if key in value:
+                normalized = _normalize_npm_version(value[key])
+                if normalized:
+                    return normalized
+    return ""
+
+
+def _version_key(value: str) -> tuple:
+    parts = re.split(r"[.\-+]", str(value or "").strip())
+    key = []
+    for part in parts:
+        match = re.match(r"(\d+)", part)
+        key.append(int(match.group(1)) if match else 0)
+    return tuple(key)
+
+
+def _is_newer_version(candidate: str, installed: str) -> bool:
+    """True only when *candidate* is strictly newer than *installed*."""
+    if not str(candidate or "").strip() or not str(installed or "").strip():
+        return False
+    try:
+        return _version_key(candidate) > _version_key(installed)
+    except Exception:
+        return str(candidate).strip() != str(installed).strip()
+
+
 def _npm_latest(package: str) -> str:
     npm = _find_npm()
     if not npm:
@@ -693,7 +731,7 @@ def _npm_latest(package: str) -> str:
         if completed.returncode:
             return ""
         value = json.loads(completed.stdout or '""')
-        return str(value or "").strip()
+        return _normalize_npm_version(value)
     except Exception:
         return ""
 
@@ -748,7 +786,8 @@ def _mail_status(probe: bool = True, check_latest: bool = False) -> dict:
     latest = _npm_latest(result["install_package"]) if check_latest else ""
     result["latest_version"] = latest
     result["update_available"] = bool(
-        latest and contract.get("installed_version") and latest != contract.get("installed_version")
+        latest and contract.get("installed_version")
+        and _is_newer_version(latest, str(contract.get("installed_version")))
     )
     try:
         check = subprocess.run(
@@ -1112,7 +1151,7 @@ print(json.dumps(result))
     updates = {
         name: {"installed": version, "latest": latest_versions.get(name, "")}
         for name, version in versions.items()
-        if latest_versions.get(name) and latest_versions[name] != version
+        if latest_versions.get(name) and _is_newer_version(latest_versions[name], version)
     }
     # ReportLab is the portable renderer contract on Windows/WSL/Linux/Docker.
     # WeasyPrint is installed at its current release too, but native GTK/Pango
@@ -1252,10 +1291,47 @@ def _install_runtime(confirmed: bool, emit: bool = True) -> int:
         smoke = _runtime_render_smoke(stage)
         status["render_smoke"] = smoke
         status["operation"] = "runtime_update"
-        if not status.get("complete") or status.get("update_available") or not smoke.get("ok"):
+        # A freshly built stage is usable when it is complete, internally consistent
+        # and renders. PyPI's newest advertised release is not always what the
+        # installer can resolve (mirrors, constraints, cached indexes), so
+        # update_available is advisory and must not block activating a healthy stage.
+        if (
+            not status.get("complete")
+            or status.get("integrity_ok") is False
+            or not smoke.get("ok")
+        ):
             if emit:
                 print(json.dumps(status, ensure_ascii=False, indent=2))
             return 2
+        target_versions = {
+            str(name): str(version) for name, version in (status.get("versions") or {}).items() if version
+        }
+        current = _renderer_status(check_latest=False, runtime_path=runtime)
+        current_versions = {
+            str(name): str(version) for name, version in (current.get("versions") or {}).items() if version
+        }
+        if (
+            current.get("complete")
+            and current.get("integrity_ok") is not False
+            and target_versions
+            and current_versions == target_versions
+        ):
+            # The resolver's current target is already installed: do not churn a
+            # healthy runtime just because a newer version is advertised elsewhere.
+            shutil.rmtree(stage, ignore_errors=True)
+            stage = Path()
+            final = _renderer_status(check_latest=True)
+            final["render_smoke"] = _runtime_render_smoke(runtime)
+            final["operation"] = "runtime_update"
+            final["runtime_updated"] = False
+            final["resolved_versions"] = target_versions
+            if emit:
+                print(json.dumps(final, ensure_ascii=False, indent=2))
+            return 0 if (
+                final.get("complete")
+                and final.get("integrity_ok") is not False
+                and final.get("render_smoke", {}).get("ok") is True
+            ) else 2
         _swap_runtime(stage, runtime)
         stage = Path()
     finally:
@@ -1264,11 +1340,13 @@ def _install_runtime(confirmed: bool, emit: bool = True) -> int:
     status = _renderer_status(check_latest=True)
     status["render_smoke"] = _runtime_render_smoke(runtime)
     status["operation"] = "runtime_update"
+    status["runtime_updated"] = True
+    status["resolved_versions"] = target_versions
     if emit:
         print(json.dumps(status, ensure_ascii=False, indent=2))
     return 0 if (
         status.get("complete")
-        and not status.get("update_available")
+        and status.get("integrity_ok") is not False
         and status.get("render_smoke", {}).get("ok") is True
     ) else 2
 

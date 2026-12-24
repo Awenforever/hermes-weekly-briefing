@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.3.8 - 2026-12-24
+
+- Fix false-positive dependency update checks that made `runtime-install --yes` exit 2 even after building a healthy runtime. `_install_runtime()` now activates a fresh stage when it is complete, internally consistent and passes the render smoke test; PyPI's newest advertised release is advisory only. When the installer-resolved versions already match a healthy existing runtime, the runtime is left untouched and the command exits 0 with `runtime_updated: false`; when the resolver delivers newer packages, the runtime is swapped as before.
+- Fix `update_available` comparisons to require a strictly newer version instead of string inequality, and normalize `npm view <package> version --json` output (which can be a JSON list) in `_npm_latest()`. A native Agently CLI whose installed version equals the current release no longer reports `update_available: true` or adds a spurious `dependencies-update` advisory to `doctor` / `dependencies-status`.
+- Add `tests/test_dependency_update_checks.py` (10 tests): npm version normalization, Agently equal/newer/older release decisions, renderer equal/newer/older decisions, healthy stage activation despite an advertised newer release, no-op when the existing runtime already matches resolved versions, and replacement when the resolver truly has newer versions.
+- Verified by isolated regression on official `v1.0.8-desktop` and `v1.1.0-desktop` images (clean data and pre-existing runtime): `runtime-install --yes` exits 0, second run is idempotent (`runtime_updated: false`), render smoke passes; `doctor` no longer reports the native Agently CLI 1.0.19 as updatable while a genuinely newer PyPI `reportlab` (5.2.0 vs installed 5.1.3) is still reported as an advisory. Offline 2026-W51 snapshot rerender still succeeds.
+- Compatibility declaration unchanged from 5.3.7: Hermes `>=0.21.3,<1.2`. Production remains on v5.3.6 until a separately authorized deployment window.
+
 ## 5.3.7 - 2026-12-24
 
 - Declare Hermes compatibility `>=0.21.3,<1.2` after validating the v5.3.6 plugin tree on the official `nousresearch/hermes-agent:v1.1.0-desktop` image (RepoDigest `sha256:c234f5a10c9d99f66b17183dc464346e05b96a2b484d1b30a1cf5e1cda9cd1c8`; Hermes Agent v1.1.0, upstream 064c0c9d). No runtime code changes were required.
